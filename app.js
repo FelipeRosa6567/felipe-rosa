@@ -10,6 +10,20 @@ let touchStart;
 let continuous = false;
 let scrollFrame = 0;
 let nextImage;
+let poetryText = false;
+
+// A mesma regra de retomada atende à capa principal e ao cartão da estante.
+function resumeTarget(book) {
+  const reading = resumePoint(book);
+  if (!reading) return null;
+  const { entry, index } = reading;
+  const following = book.chapters?.[book.chapters.indexOf(entry) + 1];
+  return index === entry.pages.length - 1 && following ? { entry: following, index: 0 } : reading;
+}
+
+function revisionLabel(book) {
+  return book.updatedAt ? "Páginas revisadas em " + new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(book.updatedAt + "T12:00:00Z")) : "";
+}
 
 // Cria um elemento HTML e insere texto com textContent, sem interpretar o texto como código.
 function node(tag, className, value) {
@@ -38,6 +52,7 @@ function drawShelf() {
     if (book.chapters) info.append(node("p", "book-label", book.chapters.length + (book.chapters.length === 1 ? " capítulo" : " capítulos")));
     else if (book.label) info.append(node("p", "book-label", book.label));
     info.append(node("p", "summary", book.summary));
+    if (book.updatedAt) info.append(node("p", "revision-date", revisionLabel(book)));
     const route = book.chapters ? "#quadrinho/" + book.id : "#ler/" + book.id;
     if (book.chapters || book.pages?.length) {
       const link = node("a", "read-link", book.chapters ? "Ver capítulos →" : "Abrir e ler →");
@@ -45,7 +60,7 @@ function drawShelf() {
       link.setAttribute("aria-label", link.textContent + " " + book.title);
       info.append(link);
     }
-    const reading = resumePoint(book);
+    const reading = resumeTarget(book);
     if (reading) {
       const { entry, index } = reading;
       const page = entry.pages[index];
@@ -133,19 +148,18 @@ function updateComicButton() {
     // Históricos anteriores a este recurso recebem o catálogo atual como referência.
     if (known === null) rememberChapters(series);
     else hasNewChapter = newChapters(series).length > 0;
-    const { entry, index } = reading;
-    const following = series.chapters[series.chapters.indexOf(entry) + 1];
-    link.href = index === entry.pages.length - 1 && following
-      ? "#ler/" + following.id + "/1" : "#ler/" + entry.id + "/" + (index + 1);
+    const { entry, index } = resumeTarget(series);
+    link.href = "#ler/" + entry.id + "/" + (index + 1);
   }
   $("comic-update").hidden = !hasNewChapter;
 }
 
 // As imagens seguintes no modo contínuo carregam conforme se aproximam da tela.
 function pageElement(page, index) {
-  const element = page.image ? node("img", "comic-page") : node("article", "text-page", page.text);
+  const asText = poetryText && activeBook.type === "poesia" && page.text;
+  const element = page.image && !asText ? node("img", "comic-page") : node("article", "text-page", page.text);
   element.dataset.page = index;
-  if (page.image) {
+  if (page.image && !asText) {
     element.loading = continuous ? "lazy" : "eager";
     element.decoding = "async";
     element.src = page.image;
@@ -165,7 +179,19 @@ function pageElement(page, index) {
     });
     element.addEventListener("error", () => {
       if (element.isConnected) {
-        const message = node("p", "status", "Esta página não carregou. Recarregue para tentar novamente.");
+        const message = node("div", "status page-error");
+        message.append(node("p", "", "Esta página não carregou. Confira sua conexão e tente novamente."));
+        const retry = node("button", "outline", "Tentar novamente");
+        retry.type = "button";
+        retry.onclick = () => {
+          // Uma nova URL evita reaproveitar uma resposta de erro em cache.
+          const url = new URL(page.image, location.href);
+          url.searchParams.set("retry", String(Date.now()));
+          const replacement = pageElement({ ...page, image: url.href }, index);
+          message.replaceWith(replacement);
+          replacement.focus({ preventScroll: true });
+        };
+        message.append(retry);
         message.dataset.page = index;
         element.replaceWith(message);
       }
@@ -179,6 +205,10 @@ function drawPage(index, scroll = false) {
   if (!activeBook) return;
   pageIndex = Math.max(0, Math.min(activeBook.pages.length - 1, index));
   const page = activeBook.pages[pageIndex];
+  const textVisible = poetryText && activeBook.type === "poesia" && Boolean(page.text);
+  $("font-tools").hidden = !textVisible;
+  $("poetry-format-note").textContent = poetryText && activeBook.type === "poesia" && !page.text
+    ? "Esta página contém capa, sumário ou ilustração e é exibida no formato original." : "";
   const stage = $("reader-stage");
   if (continuous) {
     if (!stage.childElementCount) stage.replaceChildren(...activeBook.pages.map(pageElement));
@@ -207,7 +237,7 @@ function drawPage(index, scroll = false) {
   } else if (document.activeElement === chapterLink && !$("next").disabled) {
     $("next").focus();
   }
-  $("zoom").hidden = !page.image;
+  $("zoom").hidden = !page.image || textVisible;
   $("jump").value = String(pageIndex);
   $("reader-status").textContent = page.label === "Capa" ? "Capa" :
     "Página " + (page.label ? page.label.replace(" / ", " de ") : (pageIndex + 1) + " de " + activeBook.pages.length);
@@ -223,6 +253,13 @@ function drawPage(index, scroll = false) {
 function openBook(book, requestedPage, series) {
   activeBook = book;
   activeSeries = series;
+  poetryText = book.type === "poesia" && stored("estante-poesia-formato") === "texto";
+  $("poetry-tools").hidden = book.type !== "poesia";
+  $("poetry-mode").textContent = poetryText ? "Ver página original" : "Ler em texto";
+  $("poetry-mode").setAttribute("aria-pressed", String(poetryText));
+  const size = stored("estante-poesia-tamanho");
+  $("poetry-size").value = ["20", "24", "30"].includes(size) ? size : "20";
+  $("reader-stage").style.setProperty("--poem-size", $("poetry-size").value + "px");
   if (series) rememberChapters(series);
   $("reading-theme").hidden = book.type !== "poesia";
   updateReadingTheme();
@@ -253,7 +290,15 @@ function openBook(book, requestedPage, series) {
 function openSeries(series) {
   $("series-title").textContent = series.title;
   const releases = newChapters(series);
-  $("chapters").replaceChildren(...series.chapters.map(chapter => {
+  $("chapters").replaceChildren();
+  const arcs = [...new Set(series.chapters.map(chapter => chapter.arc || "Capítulos"))];
+  for (const arc of arcs) {
+    const section = node("section", "arc-section");
+    const heading = node("h3", "arc-title", arc);
+    const grid = node("div", "chapters");
+    section.append(heading, grid);
+    $("chapters").append(section);
+    grid.append(...series.chapters.filter(chapter => (chapter.arc || "Capítulos") === arc).map(chapter => {
     const link = node("a", "chapter");
     link.href = "#ler/" + chapter.id;
     const image = node("img");
@@ -266,8 +311,9 @@ function openSeries(series) {
       badge.setAttribute("aria-label", "Novo capítulo disponível");
       cover.append(badge);
     }
-    link.append(cover, node("h3", "", chapter.label));
+    link.append(cover, node("h4", "", chapter.label));
     if (chapter.name) link.append(node("p", "chapter-name", chapter.name));
+    if (chapter.updatedAt) link.append(node("p", "revision-date", revisionLabel(chapter)));
     const saved = savedPage(chapter);
     const completed = stored("estante-concluido-" + chapter.id) === "1" || saved === chapter.pages.length - 1;
     if (completed) {
@@ -279,7 +325,8 @@ function openSeries(series) {
         saved === 0 ? "Em leitura · capa" : "Em leitura · página " + saved));
     }
     return link;
-  }));
+    }));
+  }
   window.scrollTo({ top: 0, behavior: "instant" });
   $("series-title").focus({ preventScroll: true });
 }
@@ -305,6 +352,8 @@ function route() {
   $("about").hidden = !about;
   $("series").hidden = !series;
   $("reader").hidden = !book;
+  document.body.classList.toggle("reading-focus", Boolean(book && stored("estante-foco-leitura") === "1"));
+  updateFocusButton();
   if (book) openBook(book, bookRoute[2], parent);
   else {
     activeBook = undefined;
@@ -349,6 +398,32 @@ document.querySelectorAll("[data-filter]").forEach(button => {
   });
 });
 // Liga os botões, o seletor e a ampliação às ações do leitor.
+// O foco esconde o cabeçalho e mantém um atalho permanente para sair.
+function updateFocusButton() {
+  const focus = document.body.classList.contains("reading-focus");
+  $("focus-reading").setAttribute("aria-pressed", String(focus));
+  $("exit-focus").hidden = !focus;
+}
+function toggleFocus() {
+  const focus = document.body.classList.toggle("reading-focus");
+  try { localStorage.setItem("estante-foco-leitura", focus ? "1" : "0"); } catch {}
+  updateFocusButton();
+  (focus ? $("exit-focus") : $("focus-reading")).focus({ preventScroll: true });
+}
+$("focus-reading").onclick = toggleFocus;
+$("exit-focus").onclick = toggleFocus;
+$("poetry-mode").onclick = () => {
+  poetryText = !poetryText;
+  try { localStorage.setItem("estante-poesia-formato", poetryText ? "texto" : "original"); } catch {}
+  $("poetry-mode").textContent = poetryText ? "Ver página original" : "Ler em texto";
+  $("poetry-mode").setAttribute("aria-pressed", String(poetryText));
+  drawPage(pageIndex);
+};
+$("poetry-size").onchange = event => {
+  const value = event.target.value;
+  $("reader-stage").style.setProperty("--poem-size", value + "px");
+  try { localStorage.setItem("estante-poesia-tamanho", value); } catch {}
+};
 $("previous").onclick = () => drawPage(pageIndex - 1, true);
 $("next").onclick = () => drawPage(pageIndex + 1, true);
 $("jump").onchange = event => drawPage(Number(event.target.value), true);
@@ -409,11 +484,17 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 // Os links do sumário usam a numeração original do PDF.
-$("open-contents").onclick = () => {
+const normalizeSearch = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function drawContents() {
   const book = activeBook;
+  const query = normalizeSearch($("contents-search").value);
+  let matches = 0;
   $("contents-list").replaceChildren(...book.contents.map(({ title, entries }) => {
+    entries = entries.filter(([, title]) => normalizeSearch(title).includes(query));
+    if (!entries.length) return null;
+    matches += entries.length;
     const group = node("details", "contents-group");
-    group.open = entries[0][0] <= pageIndex + 1 && entries.at(-1)[0] >= pageIndex + 1;
+    group.open = Boolean(query) || entries.some(([page]) => page === pageIndex + 1);
     const list = node("ul");
     list.append(...entries.map(([page, title]) => {
       const item = node("li");
@@ -427,8 +508,15 @@ $("open-contents").onclick = () => {
     }));
     group.append(node("summary", "", title), list);
     return group;
-  }));
+  }).filter(Boolean));
+  $("contents-result").textContent = query ? (matches ? matches + (matches === 1 ? " resultado" : " resultados") : "Nenhum título encontrado. Tente outra palavra.") : "";
+}
+$("contents-search").oninput = drawContents;
+$("open-contents").onclick = () => {
+  $("contents-search").value = "";
+  drawContents();
   $("contents").showModal();
+  $("contents-search").focus();
 };
 
 // O endereço guarda a obra e a página, mesmo quando o leitor só usou as setas.
@@ -455,12 +543,15 @@ $("copy-page").onclick = async () => {
 
 // As setas viram as páginas e Esc volta à estante ou aos capítulos.
 document.addEventListener("keydown", event => {
-  if (!activeBook || event.altKey || event.ctrlKey || event.metaKey || event.target.closest("select, dialog")) return;
+  if (!activeBook || event.altKey || event.ctrlKey || event.metaKey || event.target.closest("select, input, textarea, dialog")) return;
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
     drawPage(pageIndex + (event.key === "ArrowLeft" ? -1 : 1), true);
   }
-  if (event.key === "Escape") location.hash = new URL($("reader-back").href).hash;
+  if (event.key === "Escape") {
+    if (document.body.classList.contains("reading-focus")) toggleFocus();
+    else location.hash = new URL($("reader-back").href).hash;
+  }
 });
 // Compara a posição inicial e final do dedo para reconhecer um deslize horizontal.
 $("reader-stage").addEventListener("touchstart", event => {

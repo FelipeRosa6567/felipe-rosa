@@ -9,6 +9,9 @@ function chapter(number, extension, name, revision) {
     title: "A Última Luz — Capítulo " + number,
     label: "Capítulo " + number,
     name,
+    arc: number <= 5 ? "Arco 1 — Usina" : "Arco 2 — O fim",
+    revision: revision || "original",
+    updatedAt: [5, 8, 10].includes(number) ? "2026-11-18" : null,
     cover: image(0),
     pages: Array.from({ length: 26 }, (_, page) => ({
       image: image(page),
@@ -31,6 +34,7 @@ window.ESTANTE_INICIAL = [
   {
     // O livro de poesia usa uma imagem por página para preservar a diagramação do PDF.
     id: "poesia",
+    updatedAt: "2026-11-27",
     type: "poesia",
     title: "O diário perdido dos meus poemas",
     cover: "arte/diario/pagina-001.webp?v=808e0f4634a7",
@@ -198,7 +202,8 @@ window.ESTANTE_INICIAL = [
       },
     ],
     pages: Array.from({ length: 137 }, (_, index) => ({
-      image: "arte/diario/pagina-" + String(index + 1).padStart(3, "0") + ".webp?v=808e0f4634a7"
+      image: "arte/diario/pagina-" + String(index + 1).padStart(3, "0") + ".webp?v=808e0f4634a7",
+      text: window.POEMAS_TEXTO?.[index] || null
     }))
   }
 ];

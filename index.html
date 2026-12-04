@@ -25,6 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <!-- O CSS controla a aparência. O catálogo deve carregar antes do JavaScript que monta a estante. -->
   <link rel="stylesheet" href="style.css">
+  <script defer src="poemas-texto.js"></script>
   <script defer src="catalogo.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -87,7 +88,7 @@
     <p class="eyebrow">QUADRINHO</p>
     <h1 id="series-title" tabindex="-1"></h1>
     <h2>Capítulos</h2>
-    <div id="chapters" class="chapters"></div>
+    <div id="chapters" class="arc-list"></div>
   </main>
 
   <!-- Leitor. O JavaScript troca o conteúdo de reader-stage conforme o leitor vira a página. -->
@@ -96,14 +97,21 @@
       <a class="back" id="reader-back" href="#estante">← Voltar à estante</a>
       <div><p id="reader-type" class="eyebrow"></p><h1 id="reader-title" tabindex="-1"></h1></div>
       <div class="reader-actions">
+        <button id="focus-reading" type="button" class="outline" aria-pressed="false">Focar na leitura</button>
         <button id="open-contents" type="button" class="outline" hidden>Sumário</button>
         <button id="reading-theme" type="button" class="outline" aria-pressed="false" hidden>Fundo claro</button>
         <button id="zoom" type="button" class="outline" aria-haspopup="dialog">Ampliar</button>
       </div>
     </div>
+    <div id="poetry-tools" class="poetry-tools" hidden>
+      <button id="poetry-mode" class="outline" type="button" aria-pressed="false">Ler em texto</button>
+      <label id="font-tools" hidden>Tamanho da letra <select id="poetry-size"><option value="20">Normal</option><option value="24">Grande</option><option value="30">Muito grande</option></select></label>
+      <p id="poetry-format-note" class="format-note" role="status"></p>
+    </div>
     <div class="reader-stage" id="reader-stage"></div>
     <!-- Botões para avançar ou voltar e seletor para ir direto a uma página. -->
     <div class="reader-controls">
+      <button id="exit-focus" type="button" class="outline" hidden>Sair do foco</button>
       <button id="reading-mode" type="button" class="outline" aria-pressed="false" hidden>Leitura contínua</button>
       <button type="button" id="previous" class="outline" aria-label="Página anterior">← <span>Anterior</span></button>
       <label class="page-picker"><span class="sr-only">Ir para a página</span><select id="jump"></select></label>
@@ -130,6 +138,8 @@
       <h2 id="contents-title">Sumário</h2>
       <form method="dialog"><button class="outline" autofocus>Fechar</button></form>
     </div>
+    <label class="share-field">Procurar no sumário<input id="contents-search" type="search" placeholder="Digite o título do poema" autocomplete="off"></label>
+    <p id="contents-result" class="format-note" role="status"></p>
     <div id="contents-list"></div>
   </dialog>
 

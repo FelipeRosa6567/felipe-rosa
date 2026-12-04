@@ -171,4 +171,29 @@ nav{display:flex;align-items:center;gap:26px;font-size:.84rem}
 .donation-thanks{margin-top:24px;color:var(--muted);font-size:.9rem}
 @media(max-width:550px){.footer .wrap{padding-block:20px;align-items:flex-start;flex-direction:column}.footer-actions{width:100%;justify-content:space-between;gap:10px}.donation-card .accent{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Arcos preservam a grade responsiva de capas dentro de cada parte da história. */
+.arc-section+.arc-section{margin-top:36px}
+.arc-title{font-size:clamp(28px,4vw,40px);margin-bottom:18px;color:var(--accent)}
+.chapter h4{margin:0;padding:12px;font:400 clamp(26px,4vw,38px)/1 var(--display)}
+.revision-date{font-size:.875rem;line-height:1.4;color:var(--muted);margin:0 0 14px}
+.chapter .revision-date{padding:0 12px}
+/* Controles do poema ficam próximos ao texto e mantêm as preferências do leitor. */
+.poetry-tools{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px 18px}
+.poetry-tools label{display:flex;gap:8px;align-items:center;font-size:.875rem}
+.poetry-tools select{min-height:44px;background:var(--surface);color:var(--paper);border:1px solid var(--line);border-radius:5px;padding:7px}
+.format-note{font-size:.875rem;color:var(--muted);line-height:1.5}
+.poetry-tools .format-note:not(:empty){flex-basis:100%;text-align:center}
+.text-page{background:var(--surface);color:var(--paper);font:400 var(--poem-size,20px)/1.7 var(--body);width:min(100%,820px);padding:clamp(22px,5vw,55px);white-space:pre-wrap}
+.reader.light-reading{color-scheme:light}
+.page-error{padding:32px 16px;max-width:500px;text-align:center}
+.page-error button{margin-top:16px}
+#contents-result:not(:empty){margin:0 0 12px}
+/* Mais altura para a obra, com saída do foco sempre disponível na barra inferior. */
+.reading-focus>.masthead,.reading-focus>.footer,.reading-focus .reader-heading{display:none}
+.reading-focus .reader{min-height:100svh}
+.reading-focus .reader-stage{padding-top:12px}
+.reading-focus .comic-page{max-height:calc(100svh - 105px)}
+.reading-focus .continuous .comic-page{max-height:none}
+.reading-focus .reader-controls{gap:8px}
+@media(max-width:550px){.reading-focus .comic-page{max-height:none;width:100%}.reading-focus .reader-controls{padding-block:8px}.reader-controls button,.reader-controls .button{font-size:.875rem}.poetry-tools{justify-content:flex-start}.poetry-tools .format-note:not(:empty){text-align:left}}
 
