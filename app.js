@@ -21,10 +21,6 @@ function resumeTarget(book) {
   return index === entry.pages.length - 1 && following ? { entry: following, index: 0 } : reading;
 }
 
-function revisionLabel(book) {
-  return book.updatedAt ? "Páginas revisadas em " + new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(book.updatedAt + "T12:00:00Z")) : "";
-}
-
 // Cria um elemento HTML e insere texto com textContent, sem interpretar o texto como código.
 function node(tag, className, value) {
   const element = document.createElement(tag);
@@ -52,7 +48,6 @@ function drawShelf() {
     if (book.chapters) info.append(node("p", "book-label", book.chapters.length + (book.chapters.length === 1 ? " capítulo" : " capítulos")));
     else if (book.label) info.append(node("p", "book-label", book.label));
     info.append(node("p", "summary", book.summary));
-    if (book.updatedAt) info.append(node("p", "revision-date", revisionLabel(book)));
     const route = book.chapters ? "#quadrinho/" + book.id : "#ler/" + book.id;
     if (book.chapters || book.pages?.length) {
       const link = node("a", "read-link", book.chapters ? "Ver capítulos →" : "Abrir e ler →");
@@ -313,7 +308,6 @@ function openSeries(series) {
     }
     link.append(cover, node("h4", "", chapter.label));
     if (chapter.name) link.append(node("p", "chapter-name", chapter.name));
-    if (chapter.updatedAt) link.append(node("p", "revision-date", revisionLabel(chapter)));
     const saved = savedPage(chapter);
     const completed = stored("estante-concluido-" + chapter.id) === "1" || saved === chapter.pages.length - 1;
     if (completed) {
