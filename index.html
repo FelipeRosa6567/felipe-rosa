@@ -118,9 +118,45 @@
       <button type="button" id="next" class="accent" aria-label="Próxima página"><span>Próxima</span> →</button>
       <a id="next-chapter" class="button accent" hidden></a>
       <button id="share-page" type="button" class="outline">Compartilhar esta página</button>
+      <button id="report-error" type="button" class="outline" hidden>Reportar um erro</button>
       <span class="sr-only" id="reader-status" role="status"></span>
     </div>
   </main>
+
+  <!-- Aviso da HQ. A preferência para ocultá-lo fica somente neste navegador. -->
+  <dialog id="comic-notice" class="reader-dialog comic-notice" aria-labelledby="comic-notice-title" aria-describedby="comic-notice-copy">
+    <p class="eyebrow">A Última Luz</p>
+    <h2 id="comic-notice-title">Uma história em construção</h2>
+    <div id="comic-notice-copy" class="notice-copy">
+      <p>Nossa HQ está em desenvolvimento, e as ilustrações ainda podem receber ajustes. Esta ainda não é uma versão final.</p>
+      <p>Encontrou algum erro? Avise pelo e-mail <span class="support-email">liperosa1000@gmail.com</span>, informando o capítulo e a página. Sua ajuda faz parte desta história! 🙂</p>
+      <p>Você também pode usar <strong>Reportar um erro</strong> no leitor: o capítulo e a página já vão preenchidos na mensagem.</p>
+    </div>
+    <form id="notice-form" method="dialog">
+      <label class="notice-preference"><input id="hide-comic-notice" type="checkbox">Não mostrar novamente neste navegador</label>
+      <button class="accent" type="submit" autofocus>Entendi, começar a leitura</button>
+    </form>
+  </dialog>
+
+  <!-- O relato é preparado no aplicativo de e-mail do leitor e nunca enviado automaticamente. -->
+  <dialog id="report-dialog" class="reader-dialog" aria-labelledby="report-title">
+    <div class="dialog-heading">
+      <h2 id="report-title">Reportar um erro</h2>
+      <form method="dialog"><button class="outline">Fechar</button></form>
+    </div>
+    <p id="report-context" class="report-context"></p>
+    <p class="report-address">Enviar para: <span class="support-email">liperosa1000@gmail.com</span></p>
+    <label class="share-field">O que precisa ser corrigido?
+      <textarea id="report-description" rows="4" placeholder="Conte o que você encontrou nesta página." autofocus></textarea>
+    </label>
+    <div class="report-actions">
+      <a id="report-email" class="button accent">Preparar e-mail</a>
+      <button id="copy-report" type="button" class="outline">Copiar relato</button>
+    </div>
+    <p class="format-note">Seu aplicativo de e-mail será aberto. Revise e envie a mensagem por lá. Se preferir, copie o relato e envie para o endereço acima.</p>
+    <label id="report-fallback" class="share-field" hidden>Relato para copiar<textarea id="report-copy-text" rows="6" readonly></textarea></label>
+    <p id="report-status" class="share-status" role="status"></p>
+  </dialog>
 
   <!-- Ampliação independente: permite ler detalhes e voltar ao mesmo ponto. -->
   <dialog id="zoom-dialog" class="zoom-dialog" aria-labelledby="zoom-title">

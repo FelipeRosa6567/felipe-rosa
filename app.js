@@ -11,6 +11,8 @@ let continuous = false;
 let scrollFrame = 0;
 let nextImage;
 let poetryText = false;
+const supportEmail = "liperosa1000@gmail.com";
+let reportContext;
 
 // A mesma regra de retomada atende à capa principal e ao cartão da estante.
 function resumeTarget(book) {
@@ -246,6 +248,7 @@ function drawPage(index, scroll = false) {
 
 // Prepara o leitor e abre a página indicada no link ou a última página lida.
 function openBook(book, requestedPage, series) {
+  const enteringChapter = activeBook?.id !== book.id;
   activeBook = book;
   activeSeries = series;
   poetryText = book.type === "poesia" && stored("estante-poesia-formato") === "texto";
@@ -279,6 +282,12 @@ function openBook(book, requestedPage, series) {
   const saved = savedPage(book) ?? 0;
   drawPage(requestedPage ? Number(requestedPage) - 1 : saved, true);
   $("reader-title").focus({ preventScroll: true });
+  $("report-error").hidden = book.type !== "quadrinho";
+  // Mostra ao entrar em um capítulo, sem repetir ao virar página ou usar um link interno.
+  if (book.type === "quadrinho" && enteringChapter && stored("estante-ocultar-aviso-hq") !== "1") {
+    $("hide-comic-notice").checked = false;
+    $("comic-notice").showModal();
+  }
 }
 
 // Monta a lista de capítulos. Cada capa aponta para o leitor daquele capítulo.
@@ -327,6 +336,8 @@ function openSeries(series) {
 
 // Lê a parte do endereço que vem depois de # e escolhe qual tela mostrar.
 function route() {
+  if ($("comic-notice").open) $("comic-notice").close();
+  if ($("report-dialog").open) $("report-dialog").close();
   if ($("contents").open) $("contents").close();
   if ($("share-dialog").open) $("share-dialog").close();
   if ($("zoom-dialog").open) $("zoom-dialog").close();
@@ -371,6 +382,59 @@ function route() {
 }
 
 // Copia somente a chave Pix. O envio da contribuição é feito pelo próprio leitor no banco.
+// Confirmar o aviso registra a escolha local, sem contas ou cadastro.
+$("notice-form").onsubmit = () => {
+  if ($("hide-comic-notice").checked) {
+    try { localStorage.setItem("estante-ocultar-aviso-hq", "1"); } catch {}
+  }
+};
+
+// Captura a página no momento do relato, incluindo capa e link exato da leitura.
+$("report-error").onclick = () => {
+  if (activeBook?.type !== "quadrinho") return;
+  const page = activeBook.pages[pageIndex];
+  const label = page.label === "Capa" ? "Capa" : "Página " + (page.label?.split(" / ")[0] || pageIndex + 1);
+  const url = new URL(location.href);
+  url.hash = "ler/" + activeBook.id + "/" + (pageIndex + 1);
+  reportContext = { title: activeBook.title, label, url: url.href };
+  $("report-context").textContent = reportContext.title + " · " + label;
+  $("report-description").value = "";
+  $("report-status").textContent = "";
+  $("report-fallback").hidden = true;
+  updateReportEmail();
+  $("report-dialog").showModal();
+  $("report-description").focus();
+};
+
+function reportMessage() {
+  if (!reportContext) return { subject: "", body: "" };
+  return {
+    subject: "Erro na HQ — " + reportContext.title + " — " + reportContext.label,
+    body: "Olá, Felipe!\n\nEncontrei um possível erro na HQ.\n\n" + reportContext.title + "\n" + reportContext.label + "\nLink: " + reportContext.url + "\n\nDescrição:\n" + ($("report-description").value.trim() || "Descreva aqui o que precisa ser corrigido.") + "\n\nObrigado!"
+  };
+}
+
+function updateReportEmail() {
+  const { subject, body } = reportMessage();
+  $("report-email").href = "mailto:" + supportEmail + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+$("report-description").oninput = updateReportEmail;
+$("copy-report").onclick = async () => {
+  const { subject, body } = reportMessage();
+  const text = "Para: " + supportEmail + "\nAssunto: " + subject + "\n\n" + body;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("report-status").textContent = "Relato copiado. Cole no seu e-mail e envie quando quiser.";
+  } catch {
+    $("report-fallback").hidden = false;
+    $("report-copy-text").value = text;
+    $("report-copy-text").focus();
+    $("report-copy-text").select();
+    $("report-status").textContent = "Use a opção Copiar do navegador para copiar o texto selecionado.";
+  }
+};
+
+// Copia somente a chave Pix. A contribuição é feita pelo próprio leitor no banco.
 $("copy-pix").onclick = async () => {
   const input = $("donation-pix");
   try {

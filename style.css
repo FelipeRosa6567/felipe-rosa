@@ -171,6 +171,21 @@ nav{display:flex;align-items:center;gap:26px;font-size:.84rem}
 .donation-thanks{margin-top:24px;color:var(--muted);font-size:.9rem}
 @media(max-width:550px){.footer .wrap{padding-block:20px;align-items:flex-start;flex-direction:column}.footer-actions{width:100%;justify-content:space-between;gap:10px}.donation-card .accent{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Aviso curto e formulário de relato, com o mesmo visual dos outros painéis do leitor. */
+.comic-notice .eyebrow{margin-bottom:12px;font-size:.875rem}
+.comic-notice h2{font-size:clamp(32px,6vw,46px);line-height:1.08;margin-bottom:20px}
+.notice-copy p+p{margin-top:12px}
+.notice-copy,.report-address{color:var(--muted)}
+.support-email{overflow-wrap:anywhere;color:var(--paper)}
+.notice-preference{display:flex;align-items:flex-start;gap:10px;margin:24px 0 18px;font-size:.875rem;cursor:pointer}
+.notice-preference input{width:20px;height:20px;flex-shrink:0;margin:2px 0;accent-color:var(--accent)}
+.comic-notice form>button{width:100%}
+.report-context{margin-bottom:6px;color:var(--accent)}
+.report-address{margin-bottom:18px;font-size:.875rem}
+.share-field textarea{width:100%;min-height:110px;resize:vertical;padding:10px;background:var(--ink);color:var(--paper);border:1px solid var(--line);border-radius:5px;font:inherit}
+.report-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+#report-fallback{margin-top:16px}
+@media(max-width:550px){.report-actions>*{width:100%;justify-content:center}}
 /* Arcos preservam a grade responsiva de capas dentro de cada parte da história. */
 .arc-section+.arc-section{margin-top:36px}
 .arc-title{font-size:clamp(28px,4vw,40px);margin-bottom:18px;color:var(--accent)}
