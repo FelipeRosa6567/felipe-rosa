@@ -189,6 +189,19 @@ nav{display:flex;align-items:center;gap:26px;font-size:.84rem}
 /* Arcos preservam a grade responsiva de capas dentro de cada parte da história. */
 .arc-section+.arc-section{margin-top:36px}
 .arc-title{font-size:clamp(28px,4vw,40px);margin-bottom:18px;color:var(--accent)}
+/* O aviso cobre a capa até o leitor escolher revelar o spoiler. */
+.chapter-link,.chapter-cover-link{display:block;color:inherit;text-decoration:none}
+.spoiler-reader{position:relative;display:grid;max-width:100%;overflow:hidden}
+.spoiler-covered{position:relative;overflow:hidden;isolation:isolate}
+.spoiler-covered img{filter:blur(28px);opacity:.35;pointer-events:none}
+.spoiler-covered .chapter-cover-link{pointer-events:none}
+.spoiler-notice{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#0c0c0c88;color:#fff;text-align:center}
+.spoiler-eye{width:48px;height:30px;border:3px solid currentColor;border-radius:75% 15%;transform:rotate(45deg);font-size:0;display:grid;place-items:center}
+.spoiler-eye::after{content:"";width:14px;height:14px;border-radius:50%;background:currentColor}
+.spoiler-notice strong{font:600 1.2rem var(--body);letter-spacing:.08em;text-transform:uppercase}
+.spoiler-notice button{max-width:100%;white-space:normal;min-height:44px;font-size:.85rem}
+.continuous .spoiler-reader{width:min(100%,850px);flex-shrink:0}
+.continuous .spoiler-reader .comic-page{width:100%}
 .chapter h4{margin:0;padding:12px;font:400 clamp(26px,4vw,38px)/1 var(--display)}
 .revision-date{font-size:.875rem;line-height:1.4;color:var(--muted);margin:0 0 14px}
 .chapter .revision-date{padding:0 12px}

@@ -151,6 +151,49 @@ function updateComicButton() {
   $("comic-update").hidden = !hasNewChapter;
 }
 
+// A capa com spoiler só é revelada por escolha do leitor, salva neste navegador.
+function coverHidden(book) {
+  return book.spoilerCover && stored("estante-capa-revelada-" + book.id) !== "1";
+}
+const revealedCovers = new Set();
+function protectCover(wrapper, book) {
+  if (!coverHidden(book) || revealedCovers.has(book.id)) return wrapper;
+  wrapper.classList.add("spoiler-covered");
+  wrapper.dataset.spoilerCover = book.id;
+  const image = wrapper.querySelector("img");
+  image.setAttribute("aria-hidden", "true");
+  image.tabIndex = -1;
+  const imageLink = wrapper.querySelector("a");
+  if (imageLink) imageLink.tabIndex = -1;
+  const notice = node("div", "spoiler-notice");
+  const eye = node("span", "spoiler-eye", "◉");
+  eye.setAttribute("aria-hidden", "true");
+  const button = node("button", "accent", "Se já leu, aperte aqui");
+  button.type = "button";
+  button.setAttribute("aria-label", "Se já leu, aperte aqui para revelar a capa do " + book.label);
+  button.onclick = () => {
+    revealedCovers.add(book.id);
+    try { localStorage.setItem("estante-capa-revelada-" + book.id, "1"); } catch {}
+    const focusTarget = imageLink || image;
+    document.querySelectorAll("[data-spoiler-cover]").forEach(cover => {
+      if (cover.dataset.spoilerCover !== book.id) return;
+      cover.classList.remove("spoiler-covered");
+      cover.querySelector(".spoiler-notice")?.remove();
+      const coverImage = cover.querySelector("img");
+      coverImage.removeAttribute("aria-hidden");
+      coverImage.tabIndex = cover.classList.contains("spoiler-reader") ? 0 : -1;
+      const coverLink = cover.querySelector("a");
+      if (coverLink) coverLink.removeAttribute("tabindex");
+      delete cover.dataset.spoilerCover;
+    });
+    if (activeBook?.id === book.id && pageIndex === 0) $("zoom").hidden = false;
+    focusTarget.focus({ preventScroll: true });
+  };
+  notice.append(eye, node("strong", "", "Spoiler"), button);
+  wrapper.append(notice);
+  return wrapper;
+}
+
 // As imagens seguintes no modo contínuo carregam conforme se aproximam da tela.
 function pageElement(page, index) {
   const asText = poetryText && activeBook.type === "poesia" && page.text;
@@ -194,6 +237,13 @@ function pageElement(page, index) {
       }
     }, { once: true });
   }
+  if (index === 0 && coverHidden(activeBook) && !revealedCovers.has(activeBook.id)) {
+    const wrapper = node("div", "spoiler-reader");
+    wrapper.dataset.page = index;
+    delete element.dataset.page;
+    wrapper.append(element);
+    return protectCover(wrapper, activeBook);
+  }
   return element;
 }
 
@@ -234,7 +284,7 @@ function drawPage(index, scroll = false) {
   } else if (document.activeElement === chapterLink && !$("next").disabled) {
     $("next").focus();
   }
-  $("zoom").hidden = !page.image || textVisible;
+  $("zoom").hidden = !page.image || textVisible || (pageIndex === 0 && coverHidden(activeBook) && !revealedCovers.has(activeBook.id));
   $("jump").value = String(pageIndex);
   $("reader-status").textContent = page.label === "Capa" ? "Capa" :
     "Página " + (page.label ? page.label.replace(" / ", " de ") : (pageIndex + 1) + " de " + activeBook.pages.length);
@@ -303,20 +353,27 @@ function openSeries(series) {
     section.append(heading, grid);
     $("chapters").append(section);
     grid.append(...series.chapters.filter(chapter => (chapter.arc || "Capítulos") === arc).map(chapter => {
-    const link = node("a", "chapter");
-    link.href = "#ler/" + chapter.id;
+    const link = node("article", "chapter");
+    const chapterLink = node("a", "chapter-link");
+    chapterLink.href = "#ler/" + chapter.id;
     const image = node("img");
     image.src = chapter.cover;
     image.alt = "";
     const cover = node("span", "featured-cover");
-    cover.append(image);
+    const coverLink = node("a", "chapter-cover-link");
+    coverLink.href = chapterLink.href;
+    coverLink.setAttribute("aria-label", "Ler " + chapter.label);
+    coverLink.append(image);
+    cover.append(coverLink);
+    protectCover(cover, chapter);
     if (releases.includes(chapter.id)) {
       const badge = node("span", "chapter-notification", "NEW CAP");
       badge.setAttribute("aria-label", "Novo capítulo disponível");
       cover.append(badge);
     }
-    link.append(cover, node("h4", "", chapter.label));
-    if (chapter.name) link.append(node("p", "chapter-name", chapter.name));
+    chapterLink.append(node("h4", "", chapter.label));
+    if (chapter.name) chapterLink.append(node("p", "chapter-name", chapter.name));
+    link.append(cover, chapterLink);
     const saved = savedPage(chapter);
     const completed = stored("estante-concluido-" + chapter.id) === "1" || saved === chapter.pages.length - 1;
     if (completed) {
@@ -487,6 +544,7 @@ $("next").onclick = () => drawPage(pageIndex + 1, true);
 $("jump").onchange = event => drawPage(Number(event.target.value), true);
 // O painel ampliado permite rolar a imagem sem trocar a página por acidente.
 function openZoom(index) {
+  if (index === 0 && coverHidden(activeBook) && !revealedCovers.has(activeBook.id)) return;
   const page = activeBook?.pages[index];
   if (!page?.image) return;
   $("zoom-image").src = page.image;
