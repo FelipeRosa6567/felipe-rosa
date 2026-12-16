@@ -168,9 +168,9 @@ function protectCover(wrapper, book) {
   const notice = node("div", "spoiler-notice");
   const eye = node("span", "spoiler-eye", "◉");
   eye.setAttribute("aria-hidden", "true");
-  const button = node("button", "accent", "Se já leu, aperte aqui");
+  const button = node("button", "accent", "Se já leu o capítulo anterior, aperte aqui");
   button.type = "button";
-  button.setAttribute("aria-label", "Se já leu, aperte aqui para revelar a capa do " + book.label);
+  button.setAttribute("aria-label", "Se já leu o capítulo anterior, aperte aqui para revelar a capa do " + book.label);
   button.onclick = () => {
     revealedCovers.add(book.id);
     try { localStorage.setItem("estante-capa-revelada-" + book.id, "1"); } catch {}
