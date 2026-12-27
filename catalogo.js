@@ -9,7 +9,7 @@ function chapter(number, extension, name, revision) {
     title: "A Última Luz — Capítulo " + number,
     label: "Capítulo " + number,
     name,
-    arc: number <= 5 ? "Arco 1 — Usina" : number <= 10 ? "Arco 2 — O Último Aviso" : number <= 15 ? "Arco 3 — A escola" : number <= 20 ? "Arco 4 — O shopping" : number <= 25 ? "Arco 5 — Nosso Lar" : "Arco 6 — Separados",
+    arc: number <= 5 ? "Arco 1 - A usina" : number <= 10 ? "Arco 2 — O Último Aviso" : number <= 15 ? "Arco 3 — A escola" : number <= 20 ? "Arco 4 — O shopping" : number <= 25 ? "Arco 5 — Nosso Lar" : "Arco 6 — Separados",
     revision: revision || "original",
     updatedAt: [5, 8, 10].includes(number) ? "2026-11-18" : null,
     cover: image(0),
